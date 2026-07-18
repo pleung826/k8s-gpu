@@ -28,6 +28,12 @@ training:
       dnsName: ""
       mountPath: /mnt/local-nvme-cache
       mountOptions: noatime,flock
+    weka:
+      enabled: false
+      volumeHandle: ""
+      fsType: weka
+      mountPath: /mnt/weka
+      mountOptions: noatime,flock
   pools:
     p5:
       enabled: true

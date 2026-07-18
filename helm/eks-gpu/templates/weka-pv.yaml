@@ -1,0 +1,26 @@
+{{- if or .Values.training.enabled .Values.inference.enabled }}
+{{- $wekaTraining := .Values.training.storage.weka }}
+{{- $wekaInference := .Values.inference.storage.weka }}
+{{- $wekaEnabled := or $wekaTraining.enabled $wekaInference.enabled }}
+{{- if $wekaEnabled }}
+{{- $weka := ternary $wekaTraining $wekaInference $wekaTraining.enabled }}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ .Release.Name }}-weka-artifacts
+spec:
+  capacity:
+    storage: 1Ti
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  csi:
+    driver: csi.weka.io
+    volumeHandle: {{ $weka.volumeHandle }}
+    fsType: {{ $weka.fsType }}
+  mountOptions:
+{{- range $option := $weka.mountOptions | splitList "," }}
+    - {{ $option | trim }}
+{{- end }}
+{{- end }}
+{{- end }}

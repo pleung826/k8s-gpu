@@ -43,6 +43,16 @@
                 "mountPath": { "type": "string" },
                 "mountOptions": { "type": "string" }
               }
+            },
+            "weka": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "volumeHandle": { "type": "string" },
+                "fsType": { "type": "string" },
+                "mountPath": { "type": "string" },
+                "mountOptions": { "type": "string" }
+              }
             }
           }
         },
@@ -129,6 +139,16 @@
               "properties": {
                 "enabled": { "type": "boolean" },
                 "dnsName": { "type": "string" },
+                "mountPath": { "type": "string" },
+                "mountOptions": { "type": "string" }
+              }
+            },
+            "weka": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "volumeHandle": { "type": "string" },
+                "fsType": { "type": "string" },
                 "mountPath": { "type": "string" },
                 "mountOptions": { "type": "string" }
               }

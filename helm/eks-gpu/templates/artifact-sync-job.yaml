@@ -1,30 +1,49 @@
-{{- if or .Values.training.enabled .Values.inference.enabled }}
-{{- if or (and .Values.training.enabled .Values.training.artifactSync.enabled) (and .Values.inference.enabled .Values.inference.artifactSync.enabled) }}
+{{- if and .Values.training.enabled .Values.training.artifactSync.enabled }}
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ if .Values.training.enabled }}{{ .Values.training.artifactSync.jobName }}{{ else }}{{ .Values.inference.artifactSync.jobName }}{{ end }}
+  name: {{ .Values.training.artifactSync.jobName }}
 spec:
   template:
     spec:
       restartPolicy: Never
-{{- if and .Values.training.enabled .Values.training.artifactSync.enabled }}
       nodeSelector:
 {{- range $key, $value := .Values.training.artifactSync.nodeSelector }}
         {{ $key }}: {{ $value | quote }}
 {{- end }}
-{{- end }}
       containers:
         - name: artifact-sync
-          image: {{ if .Values.training.enabled }}{{ .Values.training.artifactSync.image }}{{ else }}{{ .Values.inference.artifactSync.image }}{{ end }}
+          image: {{ .Values.training.artifactSync.image | quote }}
           env:
             - name: AWS_REGION
-              value: {{ if .Values.training.enabled }}{{ .Values.training.artifactSync.awsRegion | quote }}{{ else }}{{ .Values.inference.artifactSync.awsRegion | quote }}{{ end }}
+              value: {{ .Values.training.artifactSync.awsRegion | quote }}
           command: ["bash", "-lc"]
           args:
             - |
               set -ex
-              mkdir -p {{ if .Values.training.enabled }}{{ .Values.training.artifactSync.targetPath }}{{ else }}{{ .Values.inference.artifactSync.targetPath }}{{ end }}
-              aws s3 sync s3://{{ if .Values.training.enabled }}{{ .Values.training.artifactSync.s3Bucket }}{{ else }}{{ .Values.inference.artifactSync.s3Bucket }}{{ end }}/{{ if .Values.training.enabled }}{{ .Values.training.artifactSync.s3Prefix }}{{ else }}{{ .Values.inference.artifactSync.s3Prefix }}{{ end }} {{ if .Values.training.enabled }}{{ .Values.training.artifactSync.targetPath }}{{ else }}{{ .Values.inference.artifactSync.targetPath }}{{ end }}
+              mkdir -p {{ .Values.training.artifactSync.targetPath }}
+              aws s3 sync s3://{{ .Values.training.artifactSync.s3Bucket }}/{{ .Values.training.artifactSync.s3Prefix }} {{ .Values.training.artifactSync.targetPath }}
 {{- end }}
+---
+{{- if and .Values.inference.enabled .Values.inference.artifactSync.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Values.inference.artifactSync.jobName }}
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: artifact-sync
+          image: {{ .Values.inference.artifactSync.image | quote }}
+          env:
+            - name: AWS_REGION
+              value: {{ .Values.inference.artifactSync.awsRegion | quote }}
+          command: ["bash", "-lc"]
+          args:
+            - |
+              set -ex
+              mkdir -p {{ .Values.inference.artifactSync.targetPath }}
+              aws s3 sync s3://{{ .Values.inference.artifactSync.s3Bucket }}/{{ .Values.inference.artifactSync.s3Prefix }} {{ .Values.inference.artifactSync.targetPath }}
 {{- end }}

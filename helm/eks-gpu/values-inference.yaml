@@ -15,6 +15,12 @@ inference:
       dnsName: ""
       mountPath: /mnt/local-nvme-cache
       mountOptions: noatime,flock
+    weka:
+      enabled: false
+      volumeHandle: ""
+      fsType: weka
+      mountPath: /mnt/weka
+      mountOptions: noatime,flock
   nodeClass:
     amiFamily: AL2023
     role: KarpenterNodeRole-institutional-fabric

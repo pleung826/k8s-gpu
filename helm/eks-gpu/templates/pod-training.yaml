@@ -47,10 +47,15 @@ spec:
           cpu: {{ .Values.training.pod.resources.cpu | quote }}
       volumeMounts:
         - name: local-scratch-cache
-          mountPath: {{ .Values.training.pod.volumeMountPath | quote }}
+          mountPath: {{ if or .Values.training.storage.fsx.enabled .Values.training.storage.weka.enabled }}{{ .Values.training.storage.fsx.mountPath | default .Values.training.storage.weka.mountPath | quote }}{{ else }}{{ .Values.training.pod.volumeMountPath | quote }}{{ end }}
   volumes:
     - name: local-scratch-cache
+{{- if or .Values.training.storage.fsx.enabled .Values.training.storage.weka.enabled }}
+      persistentVolumeClaim:
+        claimName: {{ .Release.Name }}-shared-storage
+{{- else }}
       hostPath:
         path: {{ .Values.training.pod.hostPath | quote }}
         type: Directory
+{{- end }}
 {{- end }}

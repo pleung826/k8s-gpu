@@ -1,11 +1,13 @@
 {{- if or .Values.training.enabled .Values.inference.enabled }}
 {{- $fsxTraining := .Values.training.storage.fsx }}
 {{- $fsxInference := .Values.inference.storage.fsx }}
-{{- if or $fsxTraining.enabled $fsxInference.enabled }}
+{{- $fsxEnabled := or $fsxTraining.enabled $fsxInference.enabled }}
+{{- if $fsxEnabled }}
+{{- $fsx := ternary $fsxTraining $fsxInference $fsxTraining.enabled }}
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: fsx-lustre-artifacts
+  name: {{ .Release.Name }}-fsx-lustre-artifacts
 spec:
   capacity:
     storage: 1Ti
@@ -14,8 +16,12 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   csi:
     driver: fsx.csi.aws.com
-    volumeHandle: {{ if $fsxTraining.enabled }}{{ $fsxTraining.dnsName }}{{ else }}{{ $fsxInference.dnsName }}{{ end }}
+    volumeHandle: {{ $fsx.dnsName }}
+    volumeAttributes:
+      dnsname: {{ $fsx.dnsName }}
   mountOptions:
-    - {{ if $fsxTraining.enabled }}{{ $fsxTraining.mountOptions }}{{ else }}{{ $fsxInference.mountOptions }}{{ end }}
+{{- range $option := $fsx.mountOptions | splitList "," }}
+    - {{ $option | trim }}
+{{- end }}
 {{- end }}
 {{- end }}
