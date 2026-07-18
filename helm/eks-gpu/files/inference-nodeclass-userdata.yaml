@@ -1,0 +1,13 @@
+userData: |
+  #!/bin/bash
+  set -ex
+  KUBELET_CONFIG_DIR="/etc/kubernetes/kubelet"
+  mkdir -p $KUBELET_CONFIG_DIR
+  cat <<EOF > $KUBELET_CONFIG_DIR/00-custom-hpc-topology.json
+  {
+    "cpuManagerPolicy": "static",
+    "topologyManagerPolicy": "single-numa-node",
+    "reservedSystemCPUs": "0-3"
+  }
+  EOF
+  echo "Kubelet hardware orchestration policies applied successfully."

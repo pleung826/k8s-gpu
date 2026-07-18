@@ -1,0 +1,33 @@
+{{- if and .Values.inference.enabled .Values.inference.kueue.enabled }}
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: ClusterQueue
+metadata:
+  name: {{ .Values.inference.kueue.clusterQueueName }}
+spec:
+  namespaceSelector: {}
+  resourceGroups:
+    - coveredResources:
+        - cpu
+        - memory
+        - nvidia.com/gpu
+        - vpc.amazonaws.com/efa
+      flavors:
+        - name: default
+          resources:
+            - name: cpu
+              nominalQuota: {{ .Values.inference.kueue.cpuQuota | quote }}
+            - name: memory
+              nominalQuota: {{ .Values.inference.kueue.memoryQuota | quote }}
+            - name: nvidia.com/gpu
+              nominalQuota: {{ .Values.inference.kueue.gpuQuota | quote }}
+            - name: vpc.amazonaws.com/efa
+              nominalQuota: {{ .Values.inference.kueue.efaQuota | quote }}
+---
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: LocalQueue
+metadata:
+  name: {{ .Values.inference.kueue.localQueueName }}
+  namespace: {{ .Values.inference.kueue.namespace }}
+spec:
+  clusterQueue: {{ .Values.inference.kueue.clusterQueueName }}
+{{- end }}

@@ -1,0 +1,31 @@
+training:
+  enabled: false
+
+inference:
+  enabled: true
+  nodeClassName: gpu-inference-class
+  nodeClass:
+    amiFamily: AL2023
+    role: KarpenterNodeRole-institutional-fabric
+    subnetSelectorTags:
+      kubernetes.io/cluster/ai-fabric: owned
+      topology.kubernetes.io/zone: us-east-1a
+    securityGroupSelectorTags:
+      karpenter.sh/discovery: ai-fabric
+    userDataFile: inference-nodeclass-userdata.yaml
+  nodePoolName: llm-inference-g6
+  instanceTypes: ["g6.2xlarge", "g6.4xlarge", "g6.12xlarge"]
+  zone: us-east-1a
+  capacityType: ["on-demand", "spot"]
+  labels:
+    workload-type: inference
+    gpu-family: g6
+  kueue:
+    enabled: true
+    clusterQueueName: inference-cluster-queue
+    localQueueName: inference-local-queue
+    namespace: default
+    cpuQuota: "1000"
+    memoryQuota: "1000Gi"
+    gpuQuota: "64"
+    efaQuota: "64"

@@ -1,0 +1,64 @@
+training:
+  enabled: true
+  nodeClassName: gpu-training-class
+  nodeClass:
+    amiFamily: AL2023
+    role: KarpenterNodeRole-institutional-fabric
+    subnetSelectorTags:
+      kubernetes.io/cluster/ai-fabric: owned
+      topology.kubernetes.io/zone: us-east-1a
+    securityGroupSelectorTags:
+      karpenter.sh/discovery: ai-fabric
+    placementGroup: llm-train-cluster-pg
+    userDataFile: training-nodeclass-userdata.yaml
+  pools:
+    p5:
+      enabled: true
+      name: llm-training-p5
+      instanceTypes: ["p5.48xlarge"]
+      zone: us-east-1a
+      capacityType: ["on-demand"]
+      labels:
+        workload-type: multinode-training
+        gpu-family: p5
+    p6:
+      enabled: true
+      name: llm-training-p6
+      instanceTypes: ["p6-b200.48xlarge", "p6-b300.48xlarge"]
+      zone: us-east-1a
+      capacityType: ["on-demand"]
+      labels:
+        workload-type: multinode-training
+        gpu-family: p6
+  volcano:
+    enabled: true
+    name: deep-learning-train-job
+    queue: training-queue
+    minAvailable: 1
+    maxRetry: 3
+    ttlSecondsAfterFinished: 3600
+    schedulerName: volcano
+    pod:
+      labels:
+        training-job: llama-scale-run
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Equal
+          value: present
+          effect: NoSchedule
+      nodeSelector:
+        workload-type: multinode-training
+        topology.kubernetes.io/zone: us-east-1a
+      image: 602401143452.dkr.ecr.us-east-1.amazonaws.com/deep-learning-containers/pytorch-training:2.3.0-gpu-py310
+      command: ["torchrun"]
+      args: ["--nproc_per_node=8", "train.py"]
+      resources:
+        gpu: 8
+        efa: 32
+        memory: 128Gi
+        cpu: 32
+      volumeMountPath: /data/scratch
+      hostPath: /mnt/local-nvme-cache
+
+inference:
+  enabled: false

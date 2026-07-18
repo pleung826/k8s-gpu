@@ -1,0 +1,56 @@
+{{- if .Values.training.enabled }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Values.training.pod.name }}
+  labels:
+{{- range $key, $value := .Values.training.pod.labels }}
+    {{ $key }}: {{ $value | quote }}
+{{- end }}
+spec:
+{{- if .Values.training.pod.tolerations }}
+  tolerations:
+{{- range .Values.training.pod.tolerations }}
+    - key: {{ .key }}
+      operator: {{ .operator }}
+      value: {{ .value | quote }}
+      effect: {{ .effect }}
+{{- end }}
+{{- end }}
+{{- if .Values.training.pod.nodeSelector }}
+  nodeSelector:
+{{- range $key, $value := .Values.training.pod.nodeSelector }}
+    {{ $key }}: {{ $value | quote }}
+{{- end }}
+{{- end }}
+  containers:
+    - name: pytorch-model
+      image: {{ .Values.training.pod.image | quote }}
+      command:
+{{- range .Values.training.pod.command }}
+        - {{ . | quote }}
+{{- end }}
+      args:
+{{- range .Values.training.pod.args }}
+        - {{ . | quote }}
+{{- end }}
+      resources:
+        limits:
+          nvidia.com/gpu: {{ .Values.training.pod.resources.gpu | quote }}
+          vpc.amazonaws.com/efa: {{ .Values.training.pod.resources.efa | quote }}
+          memory: {{ .Values.training.pod.resources.memory | quote }}
+          cpu: {{ .Values.training.pod.resources.cpu | quote }}
+        requests:
+          nvidia.com/gpu: {{ .Values.training.pod.resources.gpu | quote }}
+          vpc.amazonaws.com/efa: {{ .Values.training.pod.resources.efa | quote }}
+          memory: {{ .Values.training.pod.resources.memory | quote }}
+          cpu: {{ .Values.training.pod.resources.cpu | quote }}
+      volumeMounts:
+        - name: local-scratch-cache
+          mountPath: {{ .Values.training.pod.volumeMountPath | quote }}
+  volumes:
+    - name: local-scratch-cache
+      hostPath:
+        path: {{ .Values.training.pod.hostPath | quote }}
+        type: Directory
+{{- end }}

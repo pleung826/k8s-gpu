@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "training": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "nodeClassName": { "type": "string" },
+        "nodeClass": {
+          "type": "object",
+          "properties": {
+            "amiFamily": { "type": "string" },
+            "role": { "type": "string" },
+            "subnetSelectorTags": { "type": "object" },
+            "securityGroupSelectorTags": { "type": "object" },
+            "placementGroup": { "type": "string" },
+            "userData": { "type": "string" }
+          },
+          "required": ["amiFamily", "role", "subnetSelectorTags", "securityGroupSelectorTags"]
+        },
+        "pools": {
+          "type": "object",
+          "properties": {
+            "p5": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "name": { "type": "string" },
+                "instanceTypes": { "type": "array" },
+                "zone": { "type": "string" },
+                "capacityType": { "type": "array" },
+                "labels": { "type": "object" }
+              }
+            },
+            "p6": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "name": { "type": "string" },
+                "instanceTypes": { "type": "array" },
+                "zone": { "type": "string" },
+                "capacityType": { "type": "array" },
+                "labels": { "type": "object" }
+              }
+            }
+          }
+        },
+        "volcano": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "name": { "type": "string" },
+            "queue": { "type": "string" },
+            "minAvailable": { "type": "integer" },
+            "maxRetry": { "type": "integer" },
+            "ttlSecondsAfterFinished": { "type": "integer" },
+            "schedulerName": { "type": "string" },
+            "pod": {
+              "type": "object",
+              "properties": {
+                "labels": { "type": "object" },
+                "tolerations": { "type": "array" },
+                "nodeSelector": { "type": "object" },
+                "image": { "type": "string" },
+                "command": { "type": "array" },
+                "args": { "type": "array" },
+                "resources": { "type": "object" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inference": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "nodeClassName": { "type": "string" },
+        "nodePoolName": { "type": "string" },
+        "instanceTypes": { "type": "array" },
+        "zone": { "type": "string" },
+        "capacityType": { "type": "array" },
+        "labels": { "type": "object" },
+        "kueue": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "clusterQueueName": { "type": "string" },
+            "localQueueName": { "type": "string" },
+            "namespace": { "type": "string" },
+            "cpuQuota": { "type": "string" },
+            "memoryQuota": { "type": "string" },
+            "gpuQuota": { "type": "string" },
+            "efaQuota": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

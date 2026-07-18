@@ -1,0 +1,28 @@
+{{- if .Values.training.enabled }}
+{{- $userDataPath := printf "files/%s" (.Values.training.nodeClass.userDataFile | default "training-nodeclass-userdata.yaml") -}}
+{{- $userData := (.Files.Get $userDataPath | fromYaml) -}}
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: {{ .Values.training.nodeClassName }}
+spec:
+  amiFamily: {{ .Values.training.nodeClass.amiFamily | quote }}
+  role: {{ .Values.training.nodeClass.role | quote }}
+
+  subnetSelectorTerms:
+    - tags:
+{{- range $key, $value := .Values.training.nodeClass.subnetSelectorTags }}
+        {{ $key }}: {{ $value | quote }}
+{{- end }}
+
+  securityGroupSelectorTerms:
+    - tags:
+{{- range $key, $value := .Values.training.nodeClass.securityGroupSelectorTags }}
+        {{ $key }}: {{ $value | quote }}
+{{- end }}
+
+  placementGroup: {{ .Values.training.nodeClass.placementGroup | quote }}
+
+  userData: |
+{{ $userData.userData | nindent 4 }}
+{{- end }}

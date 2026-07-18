@@ -5,32 +5,30 @@ metadata:
   labels:
     training-job: "llama-scale-run"
 spec:
-  # Satisfy Karpenter's anti-affinity constraints
   tolerations:
     - key: nvidia.com/gpu
       operator: Equal
-      value: "h100"
+      value: "present"
       effect: NoSchedule
   nodeSelector:
-    nvidia.com/gpu: "h100"
+    workload-type: multinode-training
     topology.kubernetes.io/zone: "us-east-1a"
-    
+
   containers:
     - name: pytorch-model
       image: "602401143452.dkr.ecr.us-east-1.amazonaws.com/deep-learning-containers/pytorch-training:2.3.0-gpu-py310"
       command: ["torchrun"]
       args: ["--nproc_per_node=8", "train.py"]
-      
-      # Structural Hardware Requests
+
       resources:
         limits:
-          nvidia.com/gpu: "1"               # Request 1/8 onboard H100 GPUs
-          vpc.amazonaws.com/efa: "32"       # Request all available EFA network lanes to bypass kernel TCP
+          nvidia.com/gpu: "8"
+          vpc.amazonaws.com/efa: "32"
           memory: "128Gi"
           cpu: "32"
         requests:
-          nvidia.com/gpu: "1"               # Request 1/8 onboard H100 GPUs
-          vpc.amazonaws.com/efa: "32"       # Request all available EFA network lanes to bypass kernel TCP
+          nvidia.com/gpu: "8"
+          vpc.amazonaws.com/efa: "32"
           memory: "128Gi"
           cpu: "32"
  

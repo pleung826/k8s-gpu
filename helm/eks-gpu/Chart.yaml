@@ -1,0 +1,6 @@
+apiVersion: v2
+name: eks-gpu
+description: Helm chart for EKS GPU Karpenter node classes and node pools
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
