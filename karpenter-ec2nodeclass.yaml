@@ -1,0 +1,68 @@
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: h100-efa-nvme-infra
+spec:
+  # Pull the official AWS EKS-Optimized accelerated Linux image
+  amiFamily: AL2023
+  role: "KarpenterNodeRole-institutional-fabric"
+  
+  subnetSelectorTerms:
+    - tags:
+        kubernetes.io/cluster/ai-fabric: "owned"
+        topology.kubernetes.io/zone: "us-east-1a" # Strict co-location to ensure localized latency
+        
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: "ai-fabric"
+        
+  # Bind directly to your low-latency physical rack footprint
+  placementGroup: "llm-train-cluster-pg"
+
+  # Hardware Bootstrap: Strip the 8 local physical NVMes into RAID 0 on boot
+  userData: |
+    #!/bin/bash
+    set -ex
+
+    # 1. Instruct the Linux kernel to completely disable Simultaneous Multithreading (SMT)
+    echo "chroot /host entries or grub modification can work, but modifying runtime kernel is easiest:"
+    echo off > /sys/devices/system/cpu/smt/control
+
+
+    # 1. Path to the native AL2023 Kubelet configuration drop-in directory
+    KUBELET_CONFIG_DIR="/etc/kubernetes/kubelet"
+    mkdir -p $KUBELET_CONFIG_DIR
+
+    # 2. Create a custom JSON file to override the baseline Kubelet configuration
+    cat <<EOF > $KUBELET_CONFIG_DIR/00-custom-hpc-topology.json
+    {
+      "cpuManagerPolicy": "static",
+      "topologyManagerPolicy": "single-numa-node",
+      "reservedSystemCPUs": "0-3"
+    }
+    EOF
+
+    echo "Kubelet hardware orchestration policies applied successfully."
+
+
+    echo "--- Initiating High-Performance Storage Setup ---"
+    # Find all 8 local internal NVMe storage instances (3.84TB each)
+    NVME_DEVICES=$(lsblk -dno NAME,MODEL | grep "Amazon EC2 NVMe Instance Storage" | awk '{print "/dev/"$1}')
+    
+    if [ -n "$NVME_DEVICES" ]; then
+      # Install array orchestration binaries
+      dnf install -y mdadm
+      
+      # Build the high-throughput RAID 0 array striping all volumes
+      mdadm --create --verbose /dev/md0 --level=0 --name=local-ai-cache --raid-devices=8 $NVME_DEVICES
+      
+      # Format with high-performance XFS
+      mkfs.xfs -f /dev/md0
+      mkdir -p /mnt/local-nvme-cache
+      mount /dev/md0 /mnt/local-nvme-cache
+      chmod 777 /mnt/local-nvme-cache
+      
+      # Make persistent across standard soft reboots
+      echo "/dev/md0 /mnt/local-nvme-cache xfs defaults,noatime 0 2" >> /etc/fstab
+    fi
+
