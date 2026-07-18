@@ -1,3 +1,24 @@
+monitoring:
+  enabled: false
+  namespace: default
+  prometheus:
+    enabled: true
+    name: prometheus
+    image: prom/prometheus:v2.53.0
+    replicas: 1
+    servicePort: 9090
+    scrapeInterval: 15s
+    retention: 24h
+  grafana:
+    enabled: true
+    name: grafana
+    image: grafana/grafana:10.4.5
+    replicas: 1
+    servicePort: 3000
+    adminUser: admin
+    adminPassword: admin
+    datasourceName: Prometheus
+
 training:
   enabled: false
   nodeClassName: gpu-training-class
@@ -23,6 +44,7 @@ training:
       workload-type: multinode-training
       topology.kubernetes.io/zone: us-east-1a
   storage:
+    backendPreference: weka
     fsx:
       enabled: false
       dnsName: ""

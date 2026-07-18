@@ -37,7 +37,7 @@ spec:
           memory: {{ .Values.inference.pod.resources.memory | quote }}
       volumeMounts:
         - name: shared-storage
-          mountPath: {{ if or .Values.inference.storage.fsx.enabled .Values.inference.storage.weka.enabled }}{{ .Values.inference.storage.fsx.mountPath | default .Values.inference.storage.weka.mountPath | quote }}{{ else }}{{ .Values.inference.pod.volumeMountPath | default "/mnt/model-cache" | quote }}{{ end }}
+          mountPath: {{- if .Values.inference.storage.weka.enabled }} {{ .Values.inference.storage.weka.mountPath | quote }} {{- else if .Values.inference.storage.fsx.enabled }} {{ .Values.inference.storage.fsx.mountPath | quote }} {{- else }} {{ .Values.inference.pod.volumeMountPath | default "/mnt/model-cache" | quote }} {{- end }}
   volumes:
     - name: shared-storage
 {{- if or .Values.inference.storage.fsx.enabled .Values.inference.storage.weka.enabled }}

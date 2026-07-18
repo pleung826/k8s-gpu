@@ -1,0 +1,166 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.monitoring.prometheus.name }}-config
+  namespace: {{ .Values.monitoring.namespace }}
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: {{ .Values.monitoring.prometheus.scrapeInterval }}
+    scrape_configs:
+      - job_name: 'kubernetes-pods'
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.monitoring.grafana.name }}-datasources
+  namespace: {{ .Values.monitoring.namespace }}
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: {{ .Values.monitoring.grafana.datasourceName }}
+        type: prometheus
+        access: proxy
+        url: http://{{ .Values.monitoring.prometheus.name }}.{{ .Values.monitoring.namespace }}.svc.cluster.local:{{ .Values.monitoring.prometheus.servicePort }}
+        isDefault: true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.monitoring.grafana.name }}-dashboards-provider
+  namespace: {{ .Values.monitoring.namespace }}
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: 'gpu-dashboards'
+        orgId: 1
+        folder: 'GPU'
+        type: file
+        disableDeletion: false
+        editable: true
+        options:
+          path: /etc/grafana/provisioning/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.monitoring.grafana.name }}-dashboard
+  namespace: {{ .Values.monitoring.namespace }}
+data:
+  gpu-overview.json: |
+    {
+      "title": "GPU Overview",
+      "uid": "gpu-overview",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "panels": []
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.monitoring.prometheus.name }}
+  namespace: {{ .Values.monitoring.namespace }}
+spec:
+  replicas: {{ .Values.monitoring.prometheus.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.monitoring.prometheus.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.monitoring.prometheus.name }}
+    spec:
+      containers:
+        - name: prometheus
+          image: {{ .Values.monitoring.prometheus.image | quote }}
+          ports:
+            - containerPort: {{ .Values.monitoring.prometheus.servicePort }}
+          volumeMounts:
+            - name: prometheus-config
+              mountPath: /etc/prometheus/prometheus.yml
+              subPath: prometheus.yml
+      volumes:
+        - name: prometheus-config
+          configMap:
+            name: {{ .Values.monitoring.prometheus.name }}-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.monitoring.prometheus.name }}
+  namespace: {{ .Values.monitoring.namespace }}
+spec:
+  selector:
+    app: {{ .Values.monitoring.prometheus.name }}
+  ports:
+    - port: {{ .Values.monitoring.prometheus.servicePort }}
+      targetPort: {{ .Values.monitoring.prometheus.servicePort }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.monitoring.grafana.name }}
+  namespace: {{ .Values.monitoring.namespace }}
+spec:
+  replicas: {{ .Values.monitoring.grafana.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.monitoring.grafana.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.monitoring.grafana.name }}
+    spec:
+      containers:
+        - name: grafana
+          image: {{ .Values.monitoring.grafana.image | quote }}
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              value: {{ .Values.monitoring.grafana.adminUser | quote }}
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              value: {{ .Values.monitoring.grafana.adminPassword | quote }}
+            - name: GF_PATHS_PROVISIONING
+              value: /etc/grafana/provisioning
+          ports:
+            - containerPort: {{ .Values.monitoring.grafana.servicePort }}
+          volumeMounts:
+            - name: grafana-datasources
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: grafana-dashboards-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: grafana-dashboard
+              mountPath: /etc/grafana/provisioning/dashboards
+      volumes:
+        - name: grafana-datasources
+          configMap:
+            name: {{ .Values.monitoring.grafana.name }}-datasources
+        - name: grafana-dashboards-provider
+          configMap:
+            name: {{ .Values.monitoring.grafana.name }}-dashboards-provider
+        - name: grafana-dashboard
+          configMap:
+            name: {{ .Values.monitoring.grafana.name }}-dashboard
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.monitoring.grafana.name }}
+  namespace: {{ .Values.monitoring.namespace }}
+spec:
+  selector:
+    app: {{ .Values.monitoring.grafana.name }}
+  ports:
+    - port: {{ .Values.monitoring.grafana.servicePort }}
+      targetPort: {{ .Values.monitoring.grafana.servicePort }}
+{{- end }}

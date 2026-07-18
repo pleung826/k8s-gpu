@@ -1,3 +1,24 @@
+monitoring:
+  enabled: true
+  namespace: default
+  prometheus:
+    enabled: true
+    name: prometheus
+    image: prom/prometheus:v2.53.0
+    replicas: 1
+    servicePort: 9090
+    scrapeInterval: 15s
+    retention: 24h
+  grafana:
+    enabled: true
+    name: grafana
+    image: grafana/grafana:10.4.5
+    replicas: 1
+    servicePort: 3000
+    adminUser: admin
+    adminPassword: admin
+    datasourceName: Prometheus
+
 inference:
   enabled: true
   nodeClassName: gpu-inference-class
@@ -10,13 +31,14 @@ inference:
     s3Prefix: ""
     targetPath: /mnt/local-nvme-cache
   storage:
+    backendPreference: weka
     fsx:
       enabled: false
       dnsName: ""
       mountPath: /mnt/local-nvme-cache
       mountOptions: noatime,flock
     weka:
-      enabled: false
+      enabled: true
       volumeHandle: ""
       fsType: weka
       mountPath: /mnt/weka

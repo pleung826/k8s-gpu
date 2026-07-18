@@ -4,16 +4,16 @@
 {{- if or $trainingStorageEnabled $inferenceStorageEnabled }}
 {{- $volumeName := "" }}
 {{- if and .Values.training.enabled $trainingStorageEnabled }}
-{{- if .Values.training.storage.fsx.enabled }}
-{{- $volumeName = printf "%s-fsx-lustre-artifacts" .Release.Name }}
-{{- else if .Values.training.storage.weka.enabled }}
+{{- if .Values.training.storage.weka.enabled }}
 {{- $volumeName = printf "%s-weka-artifacts" .Release.Name }}
+{{- else if .Values.training.storage.fsx.enabled }}
+{{- $volumeName = printf "%s-fsx-lustre-artifacts" .Release.Name }}
 {{- end }}
 {{- else if and .Values.inference.enabled $inferenceStorageEnabled }}
-{{- if .Values.inference.storage.fsx.enabled }}
-{{- $volumeName = printf "%s-fsx-lustre-artifacts" .Release.Name }}
-{{- else if .Values.inference.storage.weka.enabled }}
+{{- if .Values.inference.storage.weka.enabled }}
 {{- $volumeName = printf "%s-weka-artifacts" .Release.Name }}
+{{- else if .Values.inference.storage.fsx.enabled }}
+{{- $volumeName = printf "%s-fsx-lustre-artifacts" .Release.Name }}
 {{- end }}
 {{- end }}
 apiVersion: v1

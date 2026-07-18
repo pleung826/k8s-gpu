@@ -47,7 +47,7 @@ spec:
           cpu: {{ .Values.training.pod.resources.cpu | quote }}
       volumeMounts:
         - name: local-scratch-cache
-          mountPath: {{ if or .Values.training.storage.fsx.enabled .Values.training.storage.weka.enabled }}{{ .Values.training.storage.fsx.mountPath | default .Values.training.storage.weka.mountPath | quote }}{{ else }}{{ .Values.training.pod.volumeMountPath | quote }}{{ end }}
+          mountPath: {{- if .Values.training.storage.weka.enabled }} {{ .Values.training.storage.weka.mountPath | quote }} {{- else if .Values.training.storage.fsx.enabled }} {{ .Values.training.storage.fsx.mountPath | quote }} {{- else }} {{ .Values.training.pod.volumeMountPath | quote }} {{- end }}
   volumes:
     - name: local-scratch-cache
 {{- if or .Values.training.storage.fsx.enabled .Values.training.storage.weka.enabled }}
