@@ -91,6 +91,29 @@ training:
       labels:
         workload-type: multinode-training
         gpu-family: p6e
+  pod:
+    name: pytorch-training-pod
+    labels:
+      training-job: llama-scale-run
+    gpuFamily: p6e
+    tolerations:
+      - key: nvidia.com/gpu
+        operator: Equal
+        value: present
+        effect: NoSchedule
+    nodeSelector:
+      workload-type: multinode-training
+      topology.kubernetes.io/zone: us-east-1a
+    image: 602401143452.dkr.ecr.us-east-1.amazonaws.com/deep-learning-containers/pytorch-training:2.3.0-gpu-py310
+    command: ["torchrun"]
+    args: ["--nproc_per_node=8", "train.py"]
+    resources:
+      gpu: 8
+      efa: 32
+      memory: 128Gi
+      cpu: 32
+    volumeMountPath: /data/scratch
+    hostPath: /mnt/local-nvme-cache
   volcano:
     enabled: true
     name: deep-learning-train-job
@@ -141,6 +164,38 @@ inference:
   labels:
     workload-type: inference
     gpu-family: g6
+  pod:
+    enabled: true
+    name: inference-server
+    image: "nvidia/cuda:12.1.1-runtime-ubuntu22.04"
+    command: ["bash", "-lc"]
+    args:
+      - |
+        echo "Inference container placeholder"
+        sleep 3600
+    resources:
+      gpu: "1"
+      cpu: "8"
+      memory: "32Gi"
+    volumeMountPath: /mnt/model-cache
+    service:
+      enabled: true
+      port: 8080
+      targetPort: 8080
+      type: ClusterIP
+  storage:
+    backendPreference: weka
+    fsx:
+      enabled: false
+      dnsName: ""
+      mountPath: /mnt/local-nvme-cache
+      mountOptions: noatime,flock
+    weka:
+      enabled: false
+      volumeHandle: ""
+      fsType: weka
+      mountPath: /mnt/weka
+      mountOptions: noatime,flock
   kueue:
     enabled: true
     clusterQueueName: inference-cluster-queue
