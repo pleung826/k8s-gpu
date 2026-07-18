@@ -10,6 +10,7 @@ userData: |
     "reservedSystemCPUs": "0-3"
   }
   EOF
+  mkdir -p /mnt/local-nvme-cache /mnt/weka
   echo "Kubelet hardware orchestration policies applied successfully."
   echo "--- Initiating High-Performance Storage Setup ---"
   NVME_DEVICES=$(lsblk -dno NAME,MODEL | grep "Amazon EC2 NVMe Instance Storage" | awk '{print "/dev/"$1}')

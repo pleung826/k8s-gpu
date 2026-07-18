@@ -21,6 +21,7 @@ userData: |
   echo "MAX_ENI=${MAX_ENI}"
   echo "ENABLE_IPv6=${ENABLE_IPv6}"
 
+  mkdir -p /mnt/local-nvme-cache /mnt/weka
   echo "--- Initiating High-Performance Storage Setup ---"
   NVME_DEVICES=$(lsblk -dno NAME,MODEL | grep "Amazon EC2 NVMe Instance Storage" | awk '{print "/dev/"$1}')
   if [ -n "$NVME_DEVICES" ]; then

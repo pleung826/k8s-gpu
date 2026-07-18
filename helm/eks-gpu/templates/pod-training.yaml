@@ -8,6 +8,11 @@ metadata:
     {{ $key }}: {{ $value | quote }}
 {{- end }}
 spec:
+{{- if .Values.dra.enabled }}
+  resourceClaims:
+    - name: gpu
+      resourceClaimTemplateName: {{ printf "%s-training-gpu-claim-template" .Release.Name | quote }}
+{{- end }}
 {{- if .Values.training.pod.tolerations }}
   tolerations:
 {{- range .Values.training.pod.tolerations }}

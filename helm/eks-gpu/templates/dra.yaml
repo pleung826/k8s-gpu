@@ -1,0 +1,40 @@
+{{- if .Values.dra.enabled }}
+apiVersion: resource.k8s.io/v1alpha3
+kind: DeviceClass
+metadata:
+  name: {{ .Values.dra.deviceClassName }}
+spec:
+  selectors:
+    - cel:
+        expression: "device.attributes['gpu.example.com'].type == 'nvidia'"
+{{- if .Values.training.enabled }}
+---
+apiVersion: resource.k8s.io/v1alpha3
+kind: ResourceClaimTemplate
+metadata:
+  name: {{ .Release.Name }}-training-gpu-claim-template
+  namespace: {{ .Values.dra.namespace }}
+spec:
+  spec:
+    devices:
+      requests:
+        - name: gpu
+          deviceClassName: {{ .Values.dra.deviceClassName }}
+          count: {{ .Values.training.pod.resources.gpu | int }}
+{{- end }}
+{{- if .Values.inference.enabled }}
+---
+apiVersion: resource.k8s.io/v1alpha3
+kind: ResourceClaimTemplate
+metadata:
+  name: {{ .Release.Name }}-inference-gpu-claim-template
+  namespace: {{ .Values.dra.namespace }}
+spec:
+  spec:
+    devices:
+      requests:
+        - name: gpu
+          deviceClassName: {{ .Values.dra.deviceClassName }}
+          count: {{ .Values.inference.pod.resources.gpu | int }}
+{{- end }}
+{{- end }}

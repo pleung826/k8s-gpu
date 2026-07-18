@@ -2,6 +2,16 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "properties": {
+    "dra": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "namespace": { "type": "string" },
+        "deviceClassName": { "type": "string" },
+        "resourceClaimTemplateName": { "type": "string" },
+        "count": { "type": "integer" }
+      }
+    },
     "monitoring": {
       "type": "object",
       "properties": {

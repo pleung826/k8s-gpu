@@ -35,7 +35,7 @@ data:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ .Values.monitoring.grafana.name }}-dashboards-provider
+  name: {{ .Values.monitoring.grafana.name }}-dashboards
   namespace: {{ .Values.monitoring.namespace }}
 data:
   dashboards.yaml: |
@@ -49,13 +49,6 @@ data:
         editable: true
         options:
           path: /etc/grafana/provisioning/dashboards
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: {{ .Values.monitoring.grafana.name }}-dashboard
-  namespace: {{ .Values.monitoring.namespace }}
-data:
   gpu-overview.json: |
     {
       "title": "GPU Overview",
@@ -137,20 +130,15 @@ spec:
           volumeMounts:
             - name: grafana-datasources
               mountPath: /etc/grafana/provisioning/datasources
-            - name: grafana-dashboards-provider
-              mountPath: /etc/grafana/provisioning/dashboards
-            - name: grafana-dashboard
+            - name: grafana-dashboards
               mountPath: /etc/grafana/provisioning/dashboards
       volumes:
         - name: grafana-datasources
           configMap:
             name: {{ .Values.monitoring.grafana.name }}-datasources
-        - name: grafana-dashboards-provider
+        - name: grafana-dashboards
           configMap:
-            name: {{ .Values.monitoring.grafana.name }}-dashboards-provider
-        - name: grafana-dashboard
-          configMap:
-            name: {{ .Values.monitoring.grafana.name }}-dashboard
+            name: {{ .Values.monitoring.grafana.name }}-dashboards
 ---
 apiVersion: v1
 kind: Service

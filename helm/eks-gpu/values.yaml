@@ -19,6 +19,13 @@ monitoring:
     adminPassword: admin
     datasourceName: Prometheus
 
+dra:
+  enabled: false
+  namespace: default
+  deviceClassName: gpu.example.com
+  resourceClaimTemplateName: gpu-claim-template
+  count: 1
+
 training:
   enabled: false
   nodeClassName: gpu-training-class

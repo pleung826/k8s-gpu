@@ -7,6 +7,11 @@ metadata:
     workload-type: inference
     gpu-family: g6
 spec:
+{{- if .Values.dra.enabled }}
+  resourceClaims:
+    - name: gpu
+      resourceClaimTemplateName: {{ printf "%s-inference-gpu-claim-template" .Release.Name | quote }}
+{{- end }}
   tolerations:
     - key: nvidia.com/gpu
       operator: Equal
