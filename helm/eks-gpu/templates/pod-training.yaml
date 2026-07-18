@@ -17,8 +17,11 @@ spec:
       effect: {{ .effect }}
 {{- end }}
 {{- end }}
-{{- if .Values.training.pod.nodeSelector }}
+{{- if or .Values.training.pod.nodeSelector .Values.training.pod.gpuFamily }}
   nodeSelector:
+{{- if .Values.training.pod.gpuFamily }}
+    gpu-family: {{ .Values.training.pod.gpuFamily | quote }}
+{{- end }}
 {{- range $key, $value := .Values.training.pod.nodeSelector }}
     {{ $key }}: {{ $value | quote }}
 {{- end }}

@@ -75,6 +75,15 @@ training:
       labels:
         workload-type: multinode-training
         gpu-family: p6
+    p6e:
+      enabled: true
+      name: llm-training-p6e
+      instanceTypes: ["p6e.48xlarge"]
+      zone: us-east-1a
+      capacityType: ["on-demand"]
+      labels:
+        workload-type: multinode-training
+        gpu-family: p6e
   volcano:
     enabled: true
     name: deep-learning-train-job
@@ -86,6 +95,7 @@ training:
     pod:
       labels:
         training-job: llama-scale-run
+      gpuFamily: p6e
       tolerations:
         - key: nvidia.com/gpu
           operator: Equal

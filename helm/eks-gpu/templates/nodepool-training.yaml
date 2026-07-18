@@ -86,4 +86,47 @@ spec:
     consolidationPolicy: WhenEmptyOrUnderutilized
     consolidateAfter: 1m
 {{- end }}
+{{- if $training.pools.p6e.enabled }}
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: {{ $training.pools.p6e.name }}
+spec:
+  template:
+    metadata:
+      labels:
+{{- range $key, $value := $training.pools.p6e.labels }}
+        {{ $key }}: {{ $value | quote }}
+{{- end }}
+    spec:
+      taints:
+        - key: nvidia.com/gpu
+          value: "present"
+          effect: NoSchedule
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values:
+{{- range $training.pools.p6e.capacityType }}
+            - {{ . | quote }}
+{{- end }}
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values:
+{{- range $training.pools.p6e.instanceTypes }}
+            - {{ . | quote }}
+{{- end }}
+        - key: topology.kubernetes.io/zone
+          operator: In
+          values:
+            - {{ $training.pools.p6e.zone | quote }}
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: {{ $training.nodeClassName }}
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
+{{- end }}
 {{- end }}

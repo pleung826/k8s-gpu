@@ -67,6 +67,11 @@
         "storage": {
           "type": "object",
           "properties": {
+            "backendPreference": {
+              "type": "string",
+              "enum": ["weka", "fsx"],
+              "description": "Preferred parallel filesystem backend when both Weka and FSx are enabled."
+            },
             "fsx": {
               "type": "object",
               "properties": {
@@ -166,6 +171,11 @@
         "storage": {
           "type": "object",
           "properties": {
+            "backendPreference": {
+              "type": "string",
+              "enum": ["weka", "fsx"],
+              "description": "Preferred parallel filesystem backend when both Weka and FSx are enabled."
+            },
             "fsx": {
               "type": "object",
               "properties": {
