@@ -19,6 +19,33 @@
           },
           "required": ["amiFamily", "role", "subnetSelectorTags", "securityGroupSelectorTags"]
         },
+        "artifactSync": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "jobName": { "type": "string" },
+            "image": { "type": "string" },
+            "awsRegion": { "type": "string" },
+            "s3Bucket": { "type": "string" },
+            "s3Prefix": { "type": "string" },
+            "targetPath": { "type": "string" },
+            "nodeSelector": { "type": "object" }
+          }
+        },
+        "storage": {
+          "type": "object",
+          "properties": {
+            "fsx": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "dnsName": { "type": "string" },
+                "mountPath": { "type": "string" },
+                "mountOptions": { "type": "string" }
+              }
+            }
+          }
+        },
         "pools": {
           "type": "object",
           "properties": {
@@ -82,6 +109,32 @@
         "zone": { "type": "string" },
         "capacityType": { "type": "array" },
         "labels": { "type": "object" },
+        "artifactSync": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "jobName": { "type": "string" },
+            "image": { "type": "string" },
+            "awsRegion": { "type": "string" },
+            "s3Bucket": { "type": "string" },
+            "s3Prefix": { "type": "string" },
+            "targetPath": { "type": "string" }
+          }
+        },
+        "storage": {
+          "type": "object",
+          "properties": {
+            "fsx": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "dnsName": { "type": "string" },
+                "mountPath": { "type": "string" },
+                "mountOptions": { "type": "string" }
+              }
+            }
+          }
+        },
         "kueue": {
           "type": "object",
           "properties": {

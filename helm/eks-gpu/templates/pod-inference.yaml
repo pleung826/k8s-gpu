@@ -1,0 +1,52 @@
+{{- if and .Values.inference.enabled .Values.inference.pod.enabled }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Values.inference.pod.name }}
+  labels:
+    workload-type: inference
+    gpu-family: g6
+spec:
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Equal
+      value: present
+      effect: NoSchedule
+  nodeSelector:
+    workload-type: inference
+    topology.kubernetes.io/zone: us-east-1a
+  containers:
+    - name: inference
+      image: {{ .Values.inference.pod.image | quote }}
+      command:
+{{- range .Values.inference.pod.command }}
+        - {{ . | quote }}
+{{- end }}
+      args:
+{{- range .Values.inference.pod.args }}
+        - {{ . | quote }}
+{{- end }}
+      resources:
+        limits:
+          nvidia.com/gpu: {{ .Values.inference.pod.resources.gpu | quote }}
+          cpu: {{ .Values.inference.pod.resources.cpu | quote }}
+          memory: {{ .Values.inference.pod.resources.memory | quote }}
+        requests:
+          nvidia.com/gpu: {{ .Values.inference.pod.resources.gpu | quote }}
+          cpu: {{ .Values.inference.pod.resources.cpu | quote }}
+          memory: {{ .Values.inference.pod.resources.memory | quote }}
+{{- end }}
+---
+{{- if and .Values.inference.enabled .Values.inference.pod.enabled .Values.inference.pod.service.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.inference.pod.name }}-svc
+spec:
+  type: {{ .Values.inference.pod.service.type }}
+  selector:
+    workload-type: inference
+  ports:
+    - port: {{ .Values.inference.pod.service.port }}
+      targetPort: {{ .Values.inference.pod.service.targetPort }}
+{{- end }}

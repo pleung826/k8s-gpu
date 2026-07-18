@@ -11,6 +11,23 @@ training:
       karpenter.sh/discovery: ai-fabric
     placementGroup: llm-train-cluster-pg
     userDataFile: training-nodeclass-userdata.yaml
+  artifactSync:
+    enabled: true
+    jobName: load-artifacts-to-nvme
+    image: amazon/aws-cli:2.15.13
+    awsRegion: us-east-1
+    s3Bucket: ""
+    s3Prefix: ""
+    targetPath: /mnt/local-nvme-cache
+    nodeSelector:
+      workload-type: multinode-training
+      topology.kubernetes.io/zone: us-east-1a
+  storage:
+    fsx:
+      enabled: false
+      dnsName: ""
+      mountPath: /mnt/local-nvme-cache
+      mountOptions: noatime,flock
   pools:
     p5:
       enabled: true

@@ -1,8 +1,14 @@
 userData: |
   #!/bin/bash
   set -ex
+
+  # EKS VPC CNI tuning for GPU inference scale-out
+  export MAX_ENI=8
+  export ENABLE_IPv6=true
+
   KUBELET_CONFIG_DIR="/etc/kubernetes/kubelet"
   mkdir -p $KUBELET_CONFIG_DIR
+
   cat <<EOF > $KUBELET_CONFIG_DIR/00-custom-hpc-topology.json
   {
     "cpuManagerPolicy": "static",
@@ -10,4 +16,20 @@ userData: |
     "reservedSystemCPUs": "0-3"
   }
   EOF
+
   echo "Kubelet hardware orchestration policies applied successfully."
+  echo "MAX_ENI=${MAX_ENI}"
+  echo "ENABLE_IPv6=${ENABLE_IPv6}"
+
+  echo "--- Initiating High-Performance Storage Setup ---"
+  NVME_DEVICES=$(lsblk -dno NAME,MODEL | grep "Amazon EC2 NVMe Instance Storage" | awk '{print "/dev/"$1}')
+  if [ -n "$NVME_DEVICES" ]; then
+    dnf install -y mdadm
+    mdadm --create --verbose /dev/md0 --level=0 --name=local-ai-cache --raid-devices=8 $NVME_DEVICES
+    mkfs.xfs -f /dev/md0
+    mkdir -p /mnt/local-nvme-cache
+    mount /dev/md0 /mnt/local-nvme-cache
+    chmod 777 /mnt/local-nvme-cache
+    echo "/dev/md0 /mnt/local-nvme-cache xfs defaults,noatime 0 2" >> /etc/fstab
+  fi
+
