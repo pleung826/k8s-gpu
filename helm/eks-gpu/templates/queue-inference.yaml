@@ -1,8 +1,8 @@
-{{- if and .Values.inference.enabled .Values.inference.kueue.enabled }}
+{{- if and .Values.apps.inference.enabled .Values.apps.inference.kueue.enabled }}
 apiVersion: kueue.x-k8s.io/v1beta1
 kind: ClusterQueue
 metadata:
-  name: {{ .Values.inference.kueue.clusterQueueName }}
+  name: {{ .Values.apps.inference.kueue.clusterQueueName }}
 spec:
   namespaceSelector: {}
   resourceGroups:
@@ -15,19 +15,19 @@ spec:
         - name: default
           resources:
             - name: cpu
-              nominalQuota: {{ .Values.inference.kueue.cpuQuota | quote }}
+              nominalQuota: {{ .Values.apps.inference.kueue.cpuQuota | quote }}
             - name: memory
-              nominalQuota: {{ .Values.inference.kueue.memoryQuota | quote }}
+              nominalQuota: {{ .Values.apps.inference.kueue.memoryQuota | quote }}
             - name: nvidia.com/gpu
-              nominalQuota: {{ .Values.inference.kueue.gpuQuota | quote }}
+              nominalQuota: {{ .Values.apps.inference.kueue.gpuQuota | quote }}
             - name: vpc.amazonaws.com/efa
-              nominalQuota: {{ .Values.inference.kueue.efaQuota | quote }}
+              nominalQuota: {{ .Values.apps.inference.kueue.efaQuota | quote }}
 ---
 apiVersion: kueue.x-k8s.io/v1beta1
 kind: LocalQueue
 metadata:
-  name: {{ .Values.inference.kueue.localQueueName }}
-  namespace: {{ .Values.inference.kueue.namespace }}
+  name: {{ .Values.apps.inference.kueue.localQueueName }}
+  namespace: {{ .Values.apps.inference.kueue.namespace }}
 spec:
-  clusterQueue: {{ .Values.inference.kueue.clusterQueueName }}
+  clusterQueue: {{ .Values.apps.inference.kueue.clusterQueueName }}
 {{- end }}

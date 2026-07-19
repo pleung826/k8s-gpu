@@ -1,18 +1,25 @@
-{{- if or .Values.training.enabled .Values.inference.enabled }}
-{{- $trainingStorageEnabled := or .Values.training.storage.fsx.enabled .Values.training.storage.weka.enabled }}
-{{- $inferenceStorageEnabled := or .Values.inference.storage.fsx.enabled .Values.inference.storage.weka.enabled }}
+{{- if or .Values.apps.training.enabled .Values.apps.inference.enabled }}
+{{- $trainingStorageEnabled := false }}
+{{- if .Values.apps.training.enabled }}
+  {{- $trainingStorageEnabled = or .Values.apps.training.storage.fsx.enabled .Values.apps.training.storage.weka.enabled }}
+{{- end }}
+{{- $inferenceStorageEnabled := false }}
+{{- if .Values.apps.inference.enabled }}
+  {{- $inferenceStorageEnabled = or .Values.apps.inference.storage.fsx.enabled .Values.apps.inference.storage.weka.enabled }}
+{{- end }}
+
 {{- if or $trainingStorageEnabled $inferenceStorageEnabled }}
 {{- $volumeName := "" }}
-{{- if and .Values.training.enabled $trainingStorageEnabled }}
-{{- if .Values.training.storage.weka.enabled }}
+{{- if and .Values.apps.training.enabled $trainingStorageEnabled }}
+{{- if .Values.apps.training.storage.weka.enabled }}
 {{- $volumeName = printf "%s-weka-artifacts" .Release.Name }}
-{{- else if .Values.training.storage.fsx.enabled }}
+{{- else if .Values.apps.training.storage.fsx.enabled }}
 {{- $volumeName = printf "%s-fsx-lustre-artifacts" .Release.Name }}
 {{- end }}
-{{- else if and .Values.inference.enabled $inferenceStorageEnabled }}
-{{- if .Values.inference.storage.weka.enabled }}
+{{- else if and .Values.apps.inference.enabled $inferenceStorageEnabled }}
+{{- if .Values.apps.inference.storage.weka.enabled }}
 {{- $volumeName = printf "%s-weka-artifacts" .Release.Name }}
-{{- else if .Values.inference.storage.fsx.enabled }}
+{{- else if .Values.apps.inference.storage.fsx.enabled }}
 {{- $volumeName = printf "%s-fsx-lustre-artifacts" .Release.Name }}
 {{- end }}
 {{- end }}

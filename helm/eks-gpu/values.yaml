@@ -19,189 +19,182 @@ monitoring:
     adminPassword: admin
     datasourceName: Prometheus
 
-dra:
-  enabled: false
-  namespace: default
-  deviceClassName: gpu.example.com
-  resourceClaimTemplateName: gpu-claim-template
-  count: 1
-
-training:
-  enabled: false
-  nodeClassName: gpu-training-class
-  nodeClass:
-    amiFamily: AL2023
-    role: KarpenterNodeRole-institutional-fabric
-    subnetSelectorTags:
-      kubernetes.io/cluster/ai-fabric: owned
-      topology.kubernetes.io/zone: us-east-1a
-    securityGroupSelectorTags:
-      karpenter.sh/discovery: ai-fabric
-    placementGroup: llm-train-cluster-pg
-    userDataFile: training-nodeclass-userdata.yaml
-  artifactSync:
-    enabled: true
-    jobName: load-artifacts-to-nvme
-    image: amazon/aws-cli:2.15.13
-    awsRegion: us-east-1
-    s3Bucket: ""
-    s3Prefix: ""
-    targetPath: /mnt/local-nvme-cache
-    nodeSelector:
-      workload-type: multinode-training
-      topology.kubernetes.io/zone: us-east-1a
-  storage:
-    backendPreference: weka
-    fsx:
-      enabled: false
-      dnsName: ""
-      mountPath: /mnt/local-nvme-cache
-      mountOptions: noatime,flock
-    weka:
-      enabled: false
-      volumeHandle: ""
-      fsType: weka
-      mountPath: /mnt/weka
-      mountOptions: noatime,flock
-  pools:
-    p5:
+apps:
+  training:
+    enabled: false
+    nodeClassName: gpu-training-class
+    nodeClass:
+      amiFamily: AL2023
+      role: KarpenterNodeRole-institutional-fabric
+      subnetSelectorTags:
+        kubernetes.io/cluster/ai-fabric: owned
+        topology.kubernetes.io/zone: us-east-1a
+      securityGroupSelectorTags:
+        karpenter.sh/discovery: ai-fabric
+      placementGroup: llm-train-cluster-pg
+      userDataFile: training-nodeclass-userdata.yaml
+    artifactSync:
       enabled: true
-      name: llm-training-p5
-      instanceTypes: ["p5.48xlarge"]
-      zone: us-east-1a
-      capacityType: ["on-demand"]
-      labels:
-        workload-type: multinode-training
-        gpu-family: p5
-    p6:
-      enabled: true
-      name: llm-training-p6
-      instanceTypes: ["p6-b200.48xlarge", "p6-b300.48xlarge"]
-      zone: us-east-1a
-      capacityType: ["on-demand"]
-      labels:
-        workload-type: multinode-training
-        gpu-family: p6
-    p6e:
-      enabled: true
-      name: llm-training-p6e
-      instanceTypes: ["p6e.48xlarge"]
-      zone: us-east-1a
-      capacityType: ["on-demand"]
-      labels:
-        workload-type: multinode-training
-        gpu-family: p6e
-  pod:
-    name: pytorch-training-pod
-    labels:
-      training-job: llama-scale-run
-    gpuFamily: p6e
-    tolerations:
-      - key: nvidia.com/gpu
-        operator: Equal
-        value: present
-        effect: NoSchedule
-    nodeSelector:
-      workload-type: multinode-training
-      topology.kubernetes.io/zone: us-east-1a
-    image: 602401143452.dkr.ecr.us-east-1.amazonaws.com/deep-learning-containers/pytorch-training:2.3.0-gpu-py310
-    command: ["torchrun"]
-    args: ["--nproc_per_node=8", "train.py"]
-    resources:
-      gpu: 8
-      efa: 32
-      memory: 128Gi
-      cpu: 32
-    volumeMountPath: /data/scratch
-    hostPath: /mnt/local-nvme-cache
-  volcano:
-    enabled: true
-    name: deep-learning-train-job
-    queue: training-queue
-    minAvailable: 1
-    maxRetry: 3
-    ttlSecondsAfterFinished: 3600
-    schedulerName: volcano
-    pod:
-      labels:
-        training-job: llama-scale-run
-      gpuFamily: p6e
-      tolerations:
-        - key: nvidia.com/gpu
-          operator: Equal
-          value: present
-          effect: NoSchedule
+      jobName: load-artifacts-to-nvme
+      image: amazon/aws-cli:2.15.13
+      awsRegion: us-east-1
+      s3Bucket: ""
+      s3Prefix: ""
+      targetPath: /mnt/local-nvme-cache
       nodeSelector:
         workload-type: multinode-training
         topology.kubernetes.io/zone: us-east-1a
+    storage:
+      backendPreference: weka
+      fsx:
+        enabled: false
+        dnsName: ""
+        mountPath: /mnt/local-nvme-cache
+        mountOptions: noatime,flock
+      weka:
+        enabled: false
+        volumeHandle: ""
+        fsType: weka
+        mountPath: /mnt/weka
+        mountOptions: noatime,flock
+    pools:
+      - name: llm-training-p5
+        enabled: true
+        instanceTypes: ["p5.48xlarge"]
+        zone: us-east-1a
+        capacityType: ["on-demand"]
+        labels:
+          workload-type: multinode-training
+          gpu-family: p5
+      - name: llm-training-p6
+        enabled: true
+        instanceTypes: ["p6-b200.48xlarge", "p6-b300.48xlarge"]
+        zone: us-east-1a
+        capacityType: ["on-demand"]
+        labels:
+          workload-type: multinode-training
+          gpu-family: p6
+      - name: llm-training-p6e
+        enabled: true
+        instanceTypes: ["p6e.48xlarge"]
+        zone: us-east-1a
+        capacityType: ["on-demand"]
+        labels:
+          workload-type: multinode-training
+          gpu-family: p6e
+    volcano:
+      enabled: true
+      name: deep-learning-train-job
+      queue: training-queue
+      minAvailable: 1
+      maxRetry: 3
+      ttlSecondsAfterFinished: 3600
+      schedulerName: volcano
+      pod:
+        labels:
+          training-job: llama-scale-run
+        gpuFamily: p6e
+        tolerations:
+          - key: nvidia.com/gpu
+            operator: Equal
+            value: present
+            effect: NoSchedule
+        nodeSelector:
+          workload-type: multinode-training
+          topology.kubernetes.io/zone: us-east-1a
+        image: 602401143452.dkr.ecr.us-east-1.amazonaws.com/deep-learning-containers/pytorch-training:2.3.0-gpu-py310
+        command: ["torchrun"]
+        args: ["--nproc_per_node=8", "train.py"]
+        resources:
+          gpu: 8
+          efa: 32
+          memory: 128Gi
+          cpu: 32
+        volumeMountPath: /data/scratch
+        hostPath: /mnt/local-nvme-cache
+    pod:
+      enabled: false
+      name: training-pod-test
+      gpuFamily: p5
       image: 602401143452.dkr.ecr.us-east-1.amazonaws.com/deep-learning-containers/pytorch-training:2.3.0-gpu-py310
-      command: ["torchrun"]
-      args: ["--nproc_per_node=8", "train.py"]
+      command: ["sleep", "3600"]
+      args: []
       resources:
-        gpu: 8
-        efa: 32
-        memory: 128Gi
-        cpu: 32
+        gpu: 1
+        efa: 4
+        memory: 32Gi
+        cpu: 8
       volumeMountPath: /data/scratch
       hostPath: /mnt/local-nvme-cache
+      service:
+        enabled: false
 
-inference:
-  enabled: false
-  nodeClassName: gpu-inference-class
-  nodeClass:
-    amiFamily: AL2023
-    role: KarpenterNodeRole-institutional-fabric
-    subnetSelectorTags:
-      kubernetes.io/cluster/ai-fabric: owned
-      topology.kubernetes.io/zone: us-east-1a
-    securityGroupSelectorTags:
-      karpenter.sh/discovery: ai-fabric
-    userDataFile: inference-nodeclass-userdata.yaml
-  nodePoolName: llm-inference-g6
-  instanceTypes: ["g6.2xlarge", "g6.4xlarge", "g6.12xlarge"]
-  zone: us-east-1a
-  capacityType: ["on-demand", "spot"]
-  labels:
-    workload-type: inference
-    gpu-family: g6
-  pod:
-    enabled: true
-    name: inference-server
-    image: "nvidia/cuda:12.1.1-runtime-ubuntu22.04"
-    command: ["bash", "-lc"]
-    args:
-      - |
-        echo "Inference container placeholder"
-        sleep 3600
-    resources:
-      gpu: "1"
-      cpu: "8"
-      memory: "32Gi"
-    volumeMountPath: /mnt/model-cache
-    service:
+  inference:
+    enabled: false
+    nodeClassName: gpu-inference-class
+    nodeClass:
+      amiFamily: AL2023
+      role: KarpenterNodeRole-institutional-fabric
+      subnetSelectorTags:
+        kubernetes.io/cluster/ai-fabric: owned
+        topology.kubernetes.io/zone: us-east-1a
+      securityGroupSelectorTags:
+        karpenter.sh/discovery: ai-fabric
+      userDataFile: inference-nodeclass-userdata.yaml
+    pools:
+      - name: llm-inference-g6
+        enabled: true
+        instanceTypes: ["g6.2xlarge", "g6.4xlarge", "g6.12xlarge"]
+        zone: us-east-1a
+        capacityType: ["on-demand", "spot"]
+        labels:
+          workload-type: inference
+          gpu-family: g6
+    artifactSync:
+      enabled: false
+      jobName: load-inference-artifacts-to-nvme
+      image: amazon/aws-cli:2.15.13
+      awsRegion: us-east-1
+      s3Bucket: ""
+      s3Prefix: ""
+      targetPath: /mnt/local-nvme-cache
+    storage:
+      backendPreference: weka
+      fsx:
+        enabled: false
+        dnsName: ""
+        mountPath: /mnt/local-nvme-cache
+        mountOptions: noatime,flock
+      weka:
+        enabled: false
+        volumeHandle: ""
+        fsType: weka
+        mountPath: /mnt/weka
+        mountOptions: noatime,flock
+    kueue:
       enabled: true
-      port: 8080
-      targetPort: 8080
-      type: ClusterIP
-  storage:
-    backendPreference: weka
-    fsx:
-      enabled: false
-      dnsName: ""
-      mountPath: /mnt/local-nvme-cache
-      mountOptions: noatime,flock
-    weka:
-      enabled: false
-      volumeHandle: ""
-      fsType: weka
-      mountPath: /mnt/weka
-      mountOptions: noatime,flock
-  kueue:
-    enabled: true
-    clusterQueueName: inference-cluster-queue
-    localQueueName: inference-local-queue
-    namespace: default
-    cpuQuota: "1000"
-    memoryQuota: "1000Gi"
-    gpuQuota: "64"
-    efaQuota: "64"
+      clusterQueueName: inference-cluster-queue
+      localQueueName: inference-local-queue
+      namespace: default
+      cpuQuota: "1000"
+      memoryQuota: "1000Gi"
+      gpuQuota: "64"
+      efaQuota: "64"
+    pod:
+      enabled: true
+      name: inference-server
+      image: "nvidia/cuda:12.1.1-runtime-ubuntu22.04"
+      command: ["bash", "-lc"]
+      args:
+        - |
+          echo "Inference container placeholder"
+          sleep 3600
+      resources:
+        gpu: "1"
+        cpu: "8"
+        memory: "32Gi"
+      service:
+        enabled: true
+        port: 8080
+        targetPort: 8080
+        type: ClusterIP

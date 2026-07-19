@@ -1,0 +1,133 @@
+{{- range $appName, $appConfig := .Values.apps }}
+{{- if and $appConfig.enabled $appConfig.pod.enabled }}
+---
+{{- if eq $appName "inference" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $appConfig.pod.name }}
+  labels:
+    app: {{ $appConfig.pod.name }}
+    workload-type: {{ $appName }}
+spec:
+  replicas: {{ $appConfig.pod.replicas | default 1 }}
+  selector:
+    matchLabels:
+      app: {{ $appConfig.pod.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $appConfig.pod.name }}
+        workload-type: {{ $appName }}
+        {{- if $appConfig.pod.gpuFamily }}
+        gpu-family: {{ $appConfig.pod.gpuFamily | quote }}
+        {{- end }}
+        {{- range $key, $value := $appConfig.pod.labels }}
+        {{ $key }}: {{ $value | quote }}
+        {{- end }}
+    spec:
+{{- else }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ $appConfig.pod.name }}
+  labels:
+    workload-type: {{ $appName }}
+    {{- if $appConfig.pod.gpuFamily }}
+    gpu-family: {{ $appConfig.pod.gpuFamily | quote }}
+    {{- end }}
+    {{- range $key, $value := $appConfig.pod.labels }}
+    {{ $key }}: {{ $value | quote }}
+    {{- end }}
+spec:
+{{- end }}
+{{- if $.Values.dra.enabled }}
+      resourceClaims:
+        - name: gpu
+          resourceClaimTemplateName: {{ printf "%s-%s-gpu-claim-template" $.Release.Name $appName | quote }}
+{{- end }}
+      tolerations:
+{{- if $appConfig.pod.tolerations }}
+{{- range $appConfig.pod.tolerations }}
+        - key: {{ .key }}
+          operator: {{ .operator }}
+          value: {{ .value | quote }}
+          effect: {{ .effect }}
+{{- end }}
+{{- else }}
+        - key: nvidia.com/gpu
+          operator: Equal
+          value: present
+          effect: NoSchedule
+{{- end }}
+      nodeSelector:
+        workload-type: {{ if eq $appName "training" }}multinode-training{{ else }}inference{{ end }}
+        {{- if $appConfig.pod.gpuFamily }}
+        gpu-family: {{ $appConfig.pod.gpuFamily | quote }}
+        {{- end }}
+        {{- range $key, $value := $appConfig.pod.nodeSelector }}
+        {{ $key }}: {{ $value | quote }}
+        {{- end }}
+      containers:
+        - name: {{ $appName }}
+          image: {{ $appConfig.pod.image | quote }}
+          command:
+{{- range $appConfig.pod.command }}
+            - {{ . | quote }}
+{{- end }}
+          args:
+{{- range $appConfig.pod.args }}
+            - {{ . | quote }}
+{{- end }}
+          resources:
+            limits:
+              nvidia.com/gpu: {{ $appConfig.pod.resources.gpu | quote }}
+              {{- if $appConfig.pod.resources.efa }}
+              vpc.amazonaws.com/efa: {{ $appConfig.pod.resources.efa | quote }}
+              {{- end }}
+              memory: {{ $appConfig.pod.resources.memory | quote }}
+              cpu: {{ $appConfig.pod.resources.cpu | quote }}
+            requests:
+              nvidia.com/gpu: {{ $appConfig.pod.resources.gpu | quote }}
+              {{- if $appConfig.pod.resources.efa }}
+              vpc.amazonaws.com/efa: {{ $appConfig.pod.resources.efa | quote }}
+              {{- end }}
+              memory: {{ $appConfig.pod.resources.memory | quote }}
+              cpu: {{ $appConfig.pod.resources.cpu | quote }}
+          volumeMounts:
+            - name: storage
+              mountPath: {{ if $appConfig.storage.weka.enabled }}{{ $appConfig.storage.weka.mountPath | quote }}{{ else if $appConfig.storage.fsx.enabled }}{{ $appConfig.storage.fsx.mountPath | quote }}{{ else }}{{ $appConfig.pod.volumeMountPath | quote }}{{ end }}
+      volumes:
+        - name: storage
+{{- if or $appConfig.storage.fsx.enabled $appConfig.storage.weka.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ $.Release.Name }}-shared-storage
+{{- else }}
+          {{- if eq $appName "training" }}
+          hostPath:
+            path: {{ $appConfig.pod.hostPath | default "/mnt/local-nvme-cache" | quote }}
+            type: Directory
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+{{- end }}
+---
+{{- if and $appConfig.pod.service.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $appConfig.pod.name }}-svc
+spec:
+  type: {{ $appConfig.pod.service.type }}
+  selector:
+    {{- if eq $appName "inference" }}
+    app: {{ $appConfig.pod.name }}
+    {{- else }}
+    workload-type: {{ $appName }}
+    {{- end }}
+  ports:
+    - port: {{ $appConfig.pod.service.port }}
+      targetPort: {{ $appConfig.pod.service.targetPort }}
+{{- end }}
+{{- end }}
+{{- end }}

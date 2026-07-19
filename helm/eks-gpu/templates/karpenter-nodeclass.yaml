@@ -1,0 +1,33 @@
+{{- range $appName, $appConfig := .Values.apps }}
+{{- if $appConfig.enabled }}
+---
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: {{ $appConfig.nodeClassName }}
+spec:
+  amiFamily: {{ $appConfig.nodeClass.amiFamily | quote }}
+  role: {{ $appConfig.nodeClass.role | quote }}
+
+  subnetSelectorTerms:
+    - tags:
+{{- range $key, $value := $appConfig.nodeClass.subnetSelectorTags }}
+        {{ $key }}: {{ $value | quote }}
+{{- end }}
+
+  securityGroupSelectorTerms:
+    - tags:
+{{- range $key, $value := $appConfig.nodeClass.securityGroupSelectorTags }}
+        {{ $key }}: {{ $value | quote }}
+{{- end }}
+
+  {{- if $appConfig.nodeClass.placementGroup }}
+  placementGroup: {{ $appConfig.nodeClass.placementGroup | quote }}
+  {{- end }}
+
+  {{- $userDataPath := printf "files/%s" ($appConfig.nodeClass.userDataFile | default "training-nodeclass-userdata.yaml") -}}
+  {{- $userData := ($.Files.Get $userDataPath | fromYaml) -}}
+  userData: |
+{{ $userData.userData | nindent 4 }}
+{{- end }}
+{{- end }}

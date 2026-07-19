@@ -1,13 +1,17 @@
-{{- if .Values.inference.enabled }}
+{{- range $appName, $appConfig := .Values.apps }}
+{{- if $appConfig.enabled }}
+{{- range $pool := $appConfig.pools }}
+{{- if $pool.enabled }}
+---
 apiVersion: karpenter.sh/v1
 kind: NodePool
 metadata:
-  name: {{ .Values.inference.nodePoolName }}
+  name: {{ $pool.name }}
 spec:
   template:
     metadata:
       labels:
-{{- range $key, $value := .Values.inference.labels }}
+{{- range $key, $value := $pool.labels }}
         {{ $key }}: {{ $value | quote }}
 {{- end }}
     spec:
@@ -19,26 +23,27 @@ spec:
         - key: karpenter.sh/capacity-type
           operator: In
           values:
-{{- range .Values.inference.capacityType }}
+{{- range $pool.capacityType }}
             - {{ . | quote }}
 {{- end }}
         - key: node.kubernetes.io/instance-type
           operator: In
           values:
-{{- range .Values.inference.instanceTypes }}
+{{- range $pool.instanceTypes }}
             - {{ . | quote }}
 {{- end }}
         - key: topology.kubernetes.io/zone
           operator: In
           values:
-            - {{ .Values.inference.zone | quote }}
+            - {{ $pool.zone | quote }}
       nodeClassRef:
         group: karpenter.k8s.aws
         kind: EC2NodeClass
-        name: {{ .Values.inference.nodeClassName }}
-  limits:
-    cpu: "1000"
+        name: {{ $appConfig.nodeClassName }}
   disruption:
     consolidationPolicy: WhenEmptyOrUnderutilized
     consolidateAfter: 1m
+{{- end }}
+{{- end }}
+{{- end }}
 {{- end }}

@@ -1,0 +1,31 @@
+{{- range $appName, $appConfig := .Values.apps }}
+{{- if and $appConfig.enabled $appConfig.artifactSync.enabled }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $appConfig.artifactSync.jobName }}
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      {{- if $appConfig.artifactSync.nodeSelector }}
+      nodeSelector:
+{{- range $key, $value := $appConfig.artifactSync.nodeSelector }}
+        {{ $key }}: {{ $value | quote }}
+{{- end }}
+      {{- end }}
+      containers:
+        - name: artifact-sync
+          image: {{ $appConfig.artifactSync.image | quote }}
+          env:
+            - name: AWS_REGION
+              value: {{ $appConfig.artifactSync.awsRegion | quote }}
+          command: ["bash", "-lc"]
+          args:
+            - |
+              set -ex
+              mkdir -p {{ $appConfig.artifactSync.targetPath }}
+              aws s3 sync s3://{{ $appConfig.artifactSync.s3Bucket }}/{{ $appConfig.artifactSync.s3Prefix }} {{ $appConfig.artifactSync.targetPath }}
+{{- end }}
+{{- end }}

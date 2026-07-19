@@ -1,25 +1,25 @@
-{{- if and .Values.training.enabled .Values.training.volcano.enabled }}
+{{- if and .Values.apps.training.enabled .Values.apps.training.volcano.enabled }}
 apiVersion: scheduling.volcano.sh/v1beta1
 kind: Queue
 metadata:
-  name: {{ .Values.training.volcano.queue }}
+  name: {{ .Values.apps.training.volcano.queue }}
 spec:
   weight: 1
 ---
 apiVersion: batch.volcano.sh/v1alpha1
 kind: Job
 metadata:
-  name: {{ .Values.training.volcano.name }}
+  name: {{ .Values.apps.training.volcano.name }}
   labels:
-{{- range $key, $value := .Values.training.volcano.pod.labels }}
+{{- range $key, $value := .Values.apps.training.volcano.pod.labels }}
     {{ $key }}: {{ $value | quote }}
 {{- end }}
 spec:
-  minAvailable: {{ .Values.training.volcano.minAvailable }}
-  schedulerName: {{ .Values.training.volcano.schedulerName }}
-  queue: {{ .Values.training.volcano.queue }}
-  maxRetry: {{ .Values.training.volcano.maxRetry }}
-  ttlSecondsAfterFinished: {{ .Values.training.volcano.ttlSecondsAfterFinished }}
+  minAvailable: {{ .Values.apps.training.volcano.minAvailable }}
+  schedulerName: {{ .Values.apps.training.volcano.schedulerName }}
+  queue: {{ .Values.apps.training.volcano.queue }}
+  maxRetry: {{ .Values.apps.training.volcano.maxRetry }}
+  ttlSecondsAfterFinished: {{ .Values.apps.training.volcano.ttlSecondsAfterFinished }}
   policies:
     - event: PodFailed
       action: RestartJob
@@ -29,62 +29,57 @@ spec:
       template:
         metadata:
           labels:
-{{- range $key, $value := .Values.training.volcano.pod.labels }}
+{{- range $key, $value := .Values.apps.training.volcano.pod.labels }}
             {{ $key }}: {{ $value | quote }}
 {{- end }}
         spec:
-{{- if .Values.dra.enabled }}
-          resourceClaims:
-            - name: gpu
-              resourceClaimTemplateName: {{ printf "%s-training-gpu-claim-template" .Release.Name | quote }}
-{{- end }}
-{{- if .Values.training.volcano.pod.tolerations }}
+{{- if .Values.apps.training.volcano.pod.tolerations }}
           tolerations:
-{{- range .Values.training.volcano.pod.tolerations }}
+{{- range .Values.apps.training.volcano.pod.tolerations }}
             - key: {{ .key }}
               operator: {{ .operator }}
               value: {{ .value | quote }}
               effect: {{ .effect }}
 {{- end }}
 {{- end }}
-{{- if or .Values.training.volcano.pod.nodeSelector .Values.training.volcano.pod.gpuFamily }}
+{{- if or .Values.apps.training.volcano.pod.nodeSelector .Values.apps.training.volcano.pod.gpuFamily }}
           nodeSelector:
-{{- if .Values.training.volcano.pod.gpuFamily }}
-            gpu-family: {{ .Values.training.volcano.pod.gpuFamily | quote }}
+{{- if .Values.apps.training.volcano.pod.gpuFamily }}
+            gpu-family: {{ .Values.apps.training.volcano.pod.gpuFamily | quote }}
 {{- end }}
-{{- range $key, $value := .Values.training.volcano.pod.nodeSelector }}
+{{- range $key, $value := .Values.apps.training.volcano.pod.nodeSelector }}
             {{ $key }}: {{ $value | quote }}
 {{- end }}
 {{- end }}
           containers:
             - name: pytorch-model
-              image: {{ .Values.training.volcano.pod.image | quote }}
+              image: {{ .Values.apps.training.volcano.pod.image | quote }}
               command:
-{{- range .Values.training.volcano.pod.command }}
+{{- range .Values.apps.training.volcano.pod.command }}
                 - {{ . | quote }}
 {{- end }}
               args:
-{{- range .Values.training.volcano.pod.args }}
+{{- range .Values.apps.training.volcano.pod.args }}
                 - {{ . | quote }}
 {{- end }}
               resources:
                 limits:
-                  nvidia.com/gpu: {{ .Values.training.volcano.pod.resources.gpu | quote }}
-                  vpc.amazonaws.com/efa: {{ .Values.training.volcano.pod.resources.efa | quote }}
-                  memory: {{ .Values.training.volcano.pod.resources.memory | quote }}
-                  cpu: {{ .Values.training.volcano.pod.resources.cpu | quote }}
+                  nvidia.com/gpu: {{ .Values.apps.training.volcano.pod.resources.gpu | quote }}
+                  vpc.amazonaws.com/efa: {{ .Values.apps.training.volcano.pod.resources.efa | quote }}
+                  memory: {{ .Values.apps.training.volcano.pod.resources.memory | quote }}
+                  cpu: {{ .Values.apps.training.volcano.pod.resources.cpu | quote }}
                 requests:
-                  nvidia.com/gpu: {{ .Values.training.volcano.pod.resources.gpu | quote }}
-                  vpc.amazonaws.com/efa: {{ .Values.training.volcano.pod.resources.efa | quote }}
-                  memory: {{ .Values.training.volcano.pod.resources.memory | quote }}
-                  cpu: {{ .Values.training.volcano.pod.resources.cpu | quote }}
+                  nvidia.com/gpu: {{ .Values.apps.training.volcano.pod.resources.gpu | quote }}
+                  vpc.amazonaws.com/efa: {{ .Values.apps.training.volcano.pod.resources.efa | quote }}
+                  memory: {{ .Values.apps.training.volcano.pod.resources.memory | quote }}
+                  cpu: {{ .Values.apps.training.volcano.pod.resources.cpu | quote }}
               volumeMounts:
                 - name: local-scratch-cache
-                  mountPath: {{ .Values.training.volcano.pod.volumeMountPath | quote }}
+                  mountPath: {{ .Values.apps.training.volcano.pod.volumeMountPath | quote }}
           restartPolicy: Never
           volumes:
             - name: local-scratch-cache
               hostPath:
-                path: {{ .Values.training.volcano.pod.hostPath | quote }}
+                path: {{ .Values.apps.training.volcano.pod.hostPath | quote }}
                 type: Directory
 {{- end }}
